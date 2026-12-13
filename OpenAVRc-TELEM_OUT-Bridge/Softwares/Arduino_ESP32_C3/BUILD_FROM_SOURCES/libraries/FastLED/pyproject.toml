@@ -1,0 +1,646 @@
+[project]
+name = "ci"
+version = "0.1.1"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    # Require fbuild >= 2.5.44 so deploys to an ESP32-S2/S3 running TinyUSB
+    # CDC firmware enter ROM download mode via a 1200-bps touch
+    # (FastLED/fbuild#1703).
+    #
+    # Version history:
+    #   2.5.44 -- 1200-bps touch + re-enumeration for ESP32-S2/S3 TinyUSB CDC
+    #              app ports before flashing (FastLED/fbuild#1703).
+    #   2.5.42 -- validates the registry digistump repack against
+    #              cores/dtiny (FastLED/fbuild#1679); moves the zip crate to
+    #              9.0.3 after crates.io yanked every older release
+    #              (FastLED/fbuild#1681). Also carries 2.5.40/2.5.41.
+    #   2.5.39 -- the ESP32-S3 QEMU ADC-calibration patch is skipped when
+    #              adc_hw_calibration is not linked (FastLED/fbuild#1665,
+    #              FastLED#4813); also carries 2.5.38's exact linked-reference
+    #              symbol evidence (FastLED/fbuild#1663).
+    #   2.5.37 -- repairs the packaged C2/H2 Bluetooth header layout and
+    #              drops -fuse-cxa-atexit for their GCC 14 SDKs
+    #              (FastLED/fbuild#1651, FastLED#4687).
+    #   2.5.36 -- links IDF 4.4 radio archives from the SDK ld directory,
+    #              including libphy.a for WiFi examples
+    #              (FastLED/fbuild#1650, FastLED#4686).
+    #   2.5.35 -- includes the IDF 4.4 qspi_qspi SDK config and removes GCC 8
+    #              linker flags unsupported by the pinned toolchain
+    #              (FastLED/fbuild#1649, FastLED#4686).
+    #   2.5.34 -- resolves the legacy Xtensa toolchain alias and supports the
+    #              flat IDF 3.3 SDK layout, esptool setup.py, and GCC 5.2
+    #              compile/link flags (FastLED/fbuild#1644, FastLED#4685).
+    #   2.5.33 -- contained children fork on a process-lifetime thread, so the
+    #              Linux owner-death signal (PR_SET_PDEATHSIG) no longer kills
+    #              long library TUs such as fl.fx mid-compile on CI
+    #              (FastLED/fbuild#1628/#1631, FastLED#4675).
+    #   2.5.32 -- `fbuild port udev --install` and a deploy/monitor/debug
+    #              preflight install USB rules (tty, raw usb, hidraw, uaccess)
+    #              behind an explained cross-distro root prompt; the rules
+    #              no longer silently fail on distros without plugdev
+    #              (FastLED/fbuild#1621). Needed for probe-rs LPC845 deploys
+    #              on Linux.
+    #   2.5.31 -- waits for a timed-out native espflash op to release the port
+    #              before the esptool fallback (FastLED/fbuild#1614); clears RTS
+    #              before DTR at open (FastLED/fbuild#1617); deploy spawns the
+    #              build-resolved esptool (FastLED/fbuild#1616).
+    #   2.5.30 -- resolves the unified ESP32 toolchain by registry version for
+    #              pioarduino 53.x/54.x and drops -fuse-cxa-atexit for pre-GCC 14
+    #              SDKs (FastLED/fbuild#1605); stops inferring Bluetooth-only
+    #              Arduino-Pico libraries such as BTstackLib when Bluetooth is
+    #              off (FastLED/fbuild#1606).
+    #   2.5.29 -- exposes the native async serial session API used by the
+    #              test adapter (FastLED/fbuild#1485).
+    #   2.5.28 -- `fbuild symbols` reports `image_flash` (allocated ELF
+    #              section bytes) and stops crediting bytes to zero-sized
+    #              labels such as `_stext` (FastLED/fbuild#1456, FastLED#4468).
+    #   2.5.27 -- fingerprints effective compile/link flags in fast paths so
+    #              configuration changes cannot reuse stale build artifacts
+    #              (FastLED/fbuild#1458).
+    #   2.5.26 -- restores direct and transitive ESP32 framework-library
+    #              discovery from compiler-authoritative include paths
+    #              (FastLED/fbuild#1452, #1454; FastLED#4482).
+    #   2.5.25 -- stops ESP32 Blink from compiling every bundled Arduino
+    #              library: Arduino Matter could retain global roots and pull
+    #              ~1.07 MB of Matter/Wi-Fi/BLE code into the image
+    #              (FastLED/fbuild#1449, FastLED#4474).
+    #   2.5.24 -- unblocks three CI jobs that went red when FastLED moved to
+    #              fbuild (#4412):
+    #              - clone and compile: .ino conversion hoisted Sailboat's
+    #                `#if defined(FL_IS_TEENSY)` `#include <Audio.h>` out of
+    #                its #if (FastLED/fbuild#1440).
+    #              - esp_extra_libs: a relative project dir left downloaded
+    #                libraries with -I paths that pointed nowhere
+    #                (FastLED/fbuild#1441); core-bundled lib_deps (FS,
+    #                ArduinoOTA, ESPmDNS) went to the registry
+    #                (FastLED/fbuild#1442); a pioarduino 51.x pin failed on a
+    #                404 toolchain URL (FastLED/fbuild#1446).
+    #              - ThingPlusMatter_mgm240s: silabs-core's declared
+    #                submodules are filled or excused (FastLED/fbuild#1439).
+    #              Also honors `platform = <release URL>` pins for ESP32 and
+    #              matches the legacy backend's ESP32-S3 size (FastLED/fbuild#1434).
+    #   2.5.23 -- restores the five SAMD boards. samd-core was fetched from
+    #              GitHub's auto-generated source archive, which omits
+    #              submodules by design; tag 1.7.16 declares two under
+    #              `libraries/` (Adafruit_TinyUSB_Arduino, Adafruit_ZeroDMA).
+    #              That was harmless until 2.5.22's unpack-time submodule
+    #              check (FastLED/fbuild#1401), which fires on the package
+    #              rather than on use -- so metro_m4, samd21, samd21_zero,
+    #              samd51j and samd51p all failed before a compiler ran, even
+    #              though none of their sketches include either library. The
+    #              core now comes from Adafruit's board-index bundle, which
+    #              does ship the submodule trees, with its sha256 pinned and
+    #              verified (the old URL had no checksum at all)
+    #              (FastLED/fbuild#1418, closes FastLED/fbuild#1400).
+    #   2.5.22 -- ESP32-S3 stops reinstalling its 298 MB SDK-libs archive on
+    #              every build. The completion check required
+    #              `<mcu>/lib/libfreertos.a`, which S3 alone does not ship
+    #              there (its FreeRTOS build is per flash/PSRAM mode, so the
+    #              archive lives under dio_opi/, qio_qspi/, ...), so the check
+    #              never passed. Measured on a bare S3 blink: no-op build
+    #              161.2s -> 0.3s, one-file fresh build 233.0s -> 7.1s
+    #              (FastLED/fbuild#1411/#1413).
+    #   2.5.21 -- exposes structured firmware artifacts to the Python API
+    #              (FastLED/fbuild#1402), fetches the ESP8266 core from a
+    #              release asset so its submodules come with it
+    #              (FastLED/fbuild#1398), and runs shared-code CI against a
+    #              core board set instead of all 80 (FastLED/fbuild#1397).
+    #   2.5.20 -- fbuild provisions the Linux shared libraries Espressif QEMU
+    #              needs (libslirp/libSDL2/libpixman) itself instead of
+    #              requiring an apt-get step from the caller: it probes the
+    #              emulator and, on a host that cannot start it, downloads a
+    #              sha256-pinned runtime bundle and exports it on
+    #              LD_LIBRARY_PATH. This is what lets qemu_template.yml drop
+    #              its apt step (FastLED/fbuild#1352/#1355).
+    #   2.5.19 -- selects the exact runtime RP board profile from the verified
+    #              FastLED/boards USB identity registry instead of a local
+    #              VID/PID guess, and adds ClearCore SAME53 builds
+    #              (FastLED/fbuild#1333/#1335). Cascades the current
+    #              `usb-vids.proto.zstd` ingestion into this repo -- see
+    #              agents/docs/usb-vid-pid-registry.md.
+    #   2.5.18 -- keeps RP application USB recoverable, supports managed
+    #              esptool 5.3 probing, recovers clean daemon shutdowns, and
+    #              maps explicitly excluded Windows ports correctly
+    #              (FastLED/fbuild#1303/#1304/#1318/#1320/#1321/#1322/#1323).
+    #   2.5.17 -- repairs partial QEMU toolchain caches, completes Arduino-Pico
+    #              board resolution, and corrects ESP32 flash/RAM size reporting
+    #              (FastLED/fbuild#1296/#1297/#1301).
+    #   2.5.16 -- restores cached size reports, fixes normalized project locks,
+    #              and completes build fast-path coverage across orchestrators
+    #              (FastLED/fbuild#1277/#1278/#1288).
+    #   2.5.14 -- binds RP2040/RP2350 picotool deployment to the selected
+    #              board and refuses Windows USB Code 43 devices
+    #              (FastLED/fbuild#1260).
+    #   2.5.13 -- canonicalizes named local `symlink://` and `file://` roots
+    #              before resolving manifest-relative paths (FastLED/fbuild#1258).
+    #   2.5.12 -- resolves named local `symlink://` and `file://` library
+    #              dependencies without writing generated artifacts into the
+    #              source checkout (FastLED/fbuild#1256).
+    #   2.5.10 -- restores Arduino-Pico framework header visibility and
+    #              applies its data-declared network flags, including
+    #              LWIP_CHECKSUM_CTRL_PER_NETIF (FastLED/fbuild#1252).
+    #   2.5.8 -- resolves bundled Arduino-Pico framework libraries for
+    #             RP2040/RP2350, including WiFi headers and sources required
+    #             by the RP2350W AutoResearch peer (FastLED/fbuild#1248).
+    #   2.5.7 -- rolls up the 2.5.6 deployment fixes and preserves RP2350
+    #             UF2 rejection diagnostics (FastLED/fbuild#1246).
+    #   2.5.6 -- honors lib_deps on Teensy/STM32, reclaims dead-owner package
+    #             install locks and stale daemon endpoints, hardens RP2350 UF2
+    #             deployment, and improves ESP32 esptool provisioning errors
+    #             (FastLED/fbuild#1224/#1226/#1227/#1235).
+    #   2.5.5 -- refreshes the embedded zccache (pin moved to upstream main
+    #             `5ee292f`; zccache published no tag past 1.12.17, so the
+    #             version string is unchanged across ~150 commits of cache
+    #             durability and security hardening). Also realigns
+    #             `running-process` onto the same git rev zccache uses --
+    #             a registry pin plus zccache's git pin put two copies of its
+    #             unmangled `rp_*_public` C symbols in the link
+    #             (FastLED/fbuild#1215). No fbuild API change.
+    #   2.5.4 -- monitor WebSocket streaming and Windows serial-health fixes;
+    #             2.5.2 repeatedly lost the daemon at the first serial
+    #             WebSocket during attached ESP32-C6 AutoResearch runs.
+    #   2.5.2 -- RP2040 UF2 deploy-path handling required by AutoResearch.
+    #   2.5.1 -- upgrades PyO3 to 0.29 and fixes duplicate objc dylib
+    #             linkage on macOS (FastLED/fbuild#1026/#1027). It includes
+    #             the 2.5.0 USB inventory, deploy tooling, build-cache,
+    #             daemon arbitration, and build-flag propagation rollup.
+    #   2.4.0 -- carries daemon serial lock diagnostics/recovery for stale
+    #             serial sessions: `daemon locks` now exposes owner metadata,
+    #             ages/activity, and pending attaches, while `clear-locks`
+    #             can target stale sessions by port/client id without OS
+    #             process spelunking (FastLED/fbuild#976/#978). Release was
+    #             unblocked by the native Windows soldr watchdog alignment and
+    #             Linux-hosted x64 Windows release lane in FastLED/fbuild#979
+    #             and FastLED/fbuild#980.
+    #   2.3.24 -- latest PyPI/GitHub release as of 2026-07-05; rolls up the
+    #             post-2.3.15 daemon spawn, serial attach/reset-dispatch, and
+    #             deploy fixes needed for current hardware validation runs
+    #             (FastLED/fbuild#889/#893/#895/#897/#906/#908/#923/#928/#935).
+    #   2.3.15 -- carries the Windows compile env fix (TMP/TEMP propagation)
+    #             AND the path-separator fix that surfaced immediately after
+    #             (forward-slash paths so cc1's spec-file pass doesn't eat
+    #             backslashes). Together these are what makes
+    #             `bash compile esp32dev` actually work on Windows for the
+    #             AutoResearch hardware-validation pass
+    #             (FastLED/fbuild#875/#885, FastLED/fbuild#890).
+    #   2.3.14 -- carries the async/subprocess timeout fixes and daemon
+    #             serial-WebSocket hardening needed after the fbuild async
+    #             migration (FastLED/fbuild#828/#832/#833/#842/#843).
+    #   2.3.13 -- carries the serial monitor reset/preemption fixes needed
+    #             for AutoResearch to keep using fbuild serial after a
+    #             daemon reset path closes the active monitor session
+    #             (FastLED/fbuild#811, FastLED/fbuild#822).
+    #   2.3.3 -- latest PyPI release as of 2026-06-24; carries the
+    #            post-2.3.1 fbuild fixes needed by the current
+    #            AutoResearch/ObjectFLED validation pass.
+    #   2.3.1 -- latest PyPI release as of 2026-06-22; carries the
+    #            post-2.3.0 Teensy deploy/serial fixes needed while
+    #            validating AutoResearch/ObjectFLED on physical T4.x
+    #            hardware.
+    #   2.2.27 (released 2026-06-12). 2.2.27 bumps the
+    # bundled `running-process` daemon broker to 4.2.0
+    # (FastLED/fbuild#537) on top of the 2.2.26 ArmCompiler/zccache
+    # unification (FastLED/fbuild#526) and LPC845-BRK board stubs
+    # (FastLED/fbuild#536). It also rolls up the intermediate
+    # releases:
+    #   2.2.26 — ArmCompiler now wires zccache for the 8 generic-arm
+    #            platforms in one place (FastLED/fbuild#526), adds a
+    #            stub running-process broker adoption with diagnostics
+    #            (FastLED/fbuild#529/#530), and ships the
+    #            ArduinoCore LPC8xx board metadata
+    #            (FastLED/fbuild#514).
+    #   2.2.25 — `nxplpc` now picks up project-local
+    #            `variants/<variant>/pins_arduino.h` (FastLED/fbuild#521).
+    #   2.2.24 — daemon build path now threads `project_dir` through
+    #            board resolution (FastLED/fbuild#518) so per-project
+    #            board JSON gets picked up by the daemon, matching
+    #            the resolution path in 2.2.23 (#516).
+    #   2.2.23 — adds the `shrink` module scaffold + ShrinkMode CLI
+    #            flags (FastLED/fbuild#495/#497/#499 etc.) which is
+    #            the first step toward per-platform libc shrinkage
+    #            telemetry, plus the ESP32 `-Wl,-Map=firmware.map`
+    #            link-time emission (FastLED/fbuild#509) and
+    #            project-local `boards/*.json` resolution
+    #            (FastLED/fbuild#516).
+    #   2.2.22 — real NXP LPC Stage-2 build orchestrator
+    #            (FastLED/fbuild#488, part of #487) — first step in
+    #            honoring the LPC804/LPC845 bare-metal coverage that
+    #            was scaffolded back in 2.2.18 — plus the zccache
+    #            floor bump 1.11.15 → 1.11.20 (FastLED/fbuild#489)
+    #            which lines up with the FastLED #2891/#2967 zccache
+    #            pin and matches what `ci/setup-zccache.py` now
+    #            installs.
+    # Prior pins preserved for context:
+    #   2.2.21 — bloat per-symbol forward refs + bidirectional graph
+    #            + dual-rank sub-table (FastLED/fbuild#470), cargo
+    #            binary-locator fix (FastLED/fbuild#458), and the
+    #            `symbol_analysis` split (FastLED/fbuild#474). The
+    #            bloat changes layer on top of the `referenced_by`
+    #            and graphviz `.dot` work landed in 2.2.20.
+    #   2.2.20 — ships the `fbuild symbols`/bloat subcommand that
+    #            `ci/bloat.py` relies on — without it the FastLED
+    #            #2886 Stage-6 regression gate cannot run.
+    #            Specifically exposes linker --cref back-references
+    #            as `referenced_by` (FastLED/fbuild#459/#460) and
+    #            emits graphviz `.dot` back-reference graphs
+    #            (FastLED/fbuild#463/#468). Also contains a cargo
+    #            binary-locator fix (FastLED/fbuild#461), Stop-hook
+    #            + pre-push hook polish (FastLED/fbuild#462/#464/
+    #            #465/#467/#469), and the GH-Action release-flow
+    #            rework (FastLED/fbuild#457). (No 2.2.19 release was
+    #            tagged on GitHub; fbuild jumped 2.2.18 → 2.2.20.)
+    #   2.2.18 — FastLED #2836 Stage 1: LPC804/LPC845 bare-metal
+    #            (FastLED/fbuild#419) + vendor-warning scopings
+    #            (renesas FSP, nRF52 Adafruit BSP), the
+    #            ESP32-S2/S3 USB_VID/USB_PID redef-warning fix
+    #            (FastLED/fbuild#413), nested-example build-info
+    #            parent-dir creation (FastLED/fbuild#410), a
+    #            larger CLI Windows stack reservation, and the
+    #            SAMD/STM32/ATmega/CH559 test-fixture coverage
+    #            backing the validate_boards reconciliation
+    #            (FastLED/fbuild#421/#422).
+    #   2.2.17 — routed ESP32-S3 native deploys through esptool
+    #            (FastLED/fbuild#380), one of the user-visible
+    #            failure modes tracked in FastLED #2700.
+    #   2.2.15 — Arduino UNO Q / STM32U5 board defaults; compile-
+    #            many stage-2 framework-archive share
+    #            (FastLED/fbuild#337) that prevents every stage-2
+    #            sketch from re-building the framework from scratch
+    #            (the regression that originally forced
+    #            FASTLED_USE_FBUILD_CI=1 default-off in #2662);
+    #            stage-2 jobs split (#336), real-toolchain stage-2
+    #            perf regression test (#342), daemon-side
+    #            fmt-tracing-to-stderr fix (#348), bounded zccache
+    #            start-up timeout (#349), project-lock acquire
+    #            instrumentation (#350) — together address the
+    #            silent esp32c6 hang reported in fbuild#346 and
+    #            unblock flipping FASTLED_USE_FBUILD_CI=1
+    #            default-on; quoted Adafruit nRF52 BSP defines
+    #            preserved in response files, unblocking nRF52840
+    #            builds under fbuild.
+    #   2.2.16 — completed ESP32-C2 framework skeleton installs
+    #            and patched the missing touch_sensor_legacy_types.h
+    #            no-touch compatibility header (FastLED/fbuild#378).
+    # 2.3.0 (released 2026-06-22) -- daemon-side serial-WebSocket bridge
+    # refactor (FastLED/fbuild#750, closes FastLED/fbuild#749). The pre-fix
+    # bridge sent ONE WebSocket frame per serial line; on bursty TX
+    # (~80 FL_WARN lines per pattern * 4 patterns = ~320 lines) the
+    # broadcast channel filled and silently dropped lines via
+    # RecvError::Lagged. Downstream FastLED autoresearch saw only the
+    # first pattern then 720s of silence -- the symptom that motivated
+    # FastLED #3219. The fix splits handle_serial_ws into concurrent
+    # reader / writer / inbound tasks: reader drains the broadcast into
+    # an mpsc as fast as the runtime allows, writer drains the mpsc and
+    # coalesces adjacent Data messages into a single WS frame on every
+    # flush. Validated on Teensy 4.0: a 5-LED 4-pattern OBJECT_FLED
+    # autoresearch test completes in 42s wall (was 20+ min timeout).
+    # 2.2.28 (released 2026-06-15) -- LPC port delegates SystemInit +
+    # linker scripts to zackees/ArduinoCore-LPC8xx upstream; fbuild no
+    # longer ships shadow copies of those NXP-managed assets. Also rolls
+    # up the lite-SCons extra_scripts harness work (FastLED/fbuild#553
+    # steps 3-4, #581/#583/#585), the managed zccache bump to 1.12.4
+    # (FastLED/fbuild#582 -- separate from FastLED's own zccache pin
+    # which is a Python dep), the ESP auto-recovery-from-ROM-download
+    # primitive (FastLED/fbuild#532, #577/#580), and an
+    # http-connect-timeout fix on the managed-zccache client
+    # (FastLED/fbuild#573).
+    # 2.5.43 resolves native Node behind nodejs-wheel's launcher so AVR8JS
+    # exits on success and timeout (FastLED/fbuild#1697).
+    # 2.5.45 adds the Espressif8266 deployer used by ESP8266 AutoResearch
+    # (FastLED/fbuild#1738).
+    # 2.5.49 sends a registry-compatible User-Agent, so cold registry
+    # downloads (esp_extra_libs' ArduinoJson) stop returning HTTP 403
+    # (FastLED/fbuild#1783/#1784).
+    "fbuild>=2.5.49",
+    # Decodes the FastLED/boards `usb-vids.proto.zstd` registry artifact in
+    # ci/util/audit_usb_registry.py. Declared explicitly rather than relied on
+    # transitively (clang-tool-chain-bins pulls it in today) so the documented
+    # `uv run python ci/util/audit_usb_registry.py --lookup <VID:PID>` cannot
+    # break out from under us. See agents/docs/usb-vid-pid-registry.md.
+    "zstandard>=0.22.0",
+    "python-dateutil",
+    "ruff",
+    "pyright>=1.1.373",
+    "types-python-dateutil",
+    "clang-format",
+    "pip",
+    "pytest",
+    "pytest-xdist",
+    "fpvgcc",
+    "uv",
+    "clang-tool-chain>=1.5.5",
+    # 1.11.18 (released 2026-06-06): drops the misleading
+    # "daemon-CLI protocol version mismatch" hint from the
+    # user-facing `lost connection to daemon (no response)` error.
+    # The hint was written before the thundering-herd fix (#674,
+    # 1.11.16) and pipe-pool wedge fix (#669, 1.11.15) landed and
+    # pointed users at a cause that is wrong in practice. New copy
+    # is centralized in `util::LOST_CONNECTION_MSG` and points users
+    # at `zccache status` first (zackees/zccache#678).
+    # 1.11.17 (released 2026-06-06): docs-only release that surfaces the
+    # ZCCACHE_PATH_REMAP env var in `zccache --help` (zackees/zccache#676).
+    # 1.11.16 (released 2026-06-06): adaptive daemon-spawn wait keyed on
+    # lockfile PID (zackees/zccache#674, closes #673) — eliminates the
+    # thundering-herd "daemon started but not accepting connections after
+    # 10s" wedge that hit our `clud-pr` parallel builds.
+    # 1.11.15 (released 2026-06-06): pipe-pool depletion + compile-path
+    # wedge recovery (zackees/zccache#669, refs #666) — daemon stopped
+    # responding after ~1h uptime on Windows during heavy concurrent
+    # compile load. Bumping to >=1.11.17 captures both fixes; the
+    # "lost connection to daemon (no response)" symptom we hit during
+    # the recent FastLED bloat-audit worktree builds maps to #673.
+    # 1.11.14 ships the `--no-walk` flag plus an expanded skip-list for
+    # the meson-configure wrapper (zackees/zccache#660, closes zackees/
+    # zccache#659). With `--no-walk` the wrapper skips its recursive
+    # meson.build discovery walk entirely and trusts the caller's
+    # `--input-file` entries instead. FastLED enumerates its 7 known
+    # meson.build files explicitly, eliminating the ~5s `.venv/`
+    # traversal (~100k Python files) on every cold-with-cache
+    # reconfigure. 1.11.13 shipped the `--input-file` flag
+    # (zackees/zccache#655, closes zackees/zccache#654). FastLED
+    # passes a sidecar digest of its test/example/source globs into the
+    # wrapper's cache key so the reconfigure path benefits from cache
+    # restoration — previously the wrapper had to be bypassed whenever
+    # FastLED's metadata-cache layer flagged a change, because the
+    # wrapper hashed only meson.build files and a hit would have served
+    # a stale-target tree. 1.11.12 added the wrapper itself
+    # (zackees/zccache#649, closes zackees/zccache#627). 1.11.11 ships
+    # the depfile-on-cache-hit fix (zackees/zccache#643) — without that,
+    # `deps = gcc` mode records `#deps 0` for every cached object and
+    # incremental builds produce stale .obj files after a git pull that
+    # changes transitive headers (symptom: `undefined symbol: ...` link
+    # errors hours after a header actually changed).
+    # 1.13.17 (released 2026-08-31): preserves compiler termination signals
+    # instead of collapsing a signaled child to exit 255, preserving useful
+    # diagnostics for OOM kills (zackees/zccache#1553, FastLED#3999).
+    # 1.13.0 (released 2026-07-31): 163 commits since 1.12.17. Bumped for
+    # three fixes that map onto failures seen during long local sessions:
+    # the warm-cache deadlock and perf-watchdog fix (zackees/zccache#1151),
+    # which is the shape of the `embedded zccache compile timed out after
+    # 300s` wedge; shortened artifact locks with deferred metadata GC
+    # (#1180); and a daemon shutdown fix that drains the index-writer WAL
+    # instead of aborting it, alongside embedded-cache durability hardening
+    # (#1193). Also correctness-relevant: the C/C++ compiler binary identity
+    # is now part of the cache key (#1166), so a toolchain swap can no
+    # longer serve objects built by the previous compiler. Security: journal
+    # environments no longer persist secrets (#1179), and daemon-owned
+    # artifact retention is bounded (#1169).
+    # 1.12.13 (released 2026-07-05): picks up running-process 4.5.8,
+    # suppresses Windows console flashes during compiler identity probes,
+    # and fixes daemon wedging on large-crate full-codegen misses
+    # (zackees/zccache#957, #958, #959).
+    # 1.12.12 (released 2026-07-02): journals embedded compile outcomes,
+    # restoring hit-ratio/miss-reason telemetry for soldr-routed rustc
+    # compiles (zackees/zccache#950).
+    # 1.12.5 (released 2026-06-14): native-file lifecycle fix on Windows
+    # (zackees/zccache#710, surfaced in FastLED #3048). The meson-snapshot
+    # restore path no longer leaves `meson_native.txt` in a broken state
+    # after the file-lock race -- restores rewrite the native file
+    # unconditionally on failure recovery. Eliminates the
+    # `FileNotFoundError: meson_native.txt` / `ninja: error: rebuilding
+    # 'build.ninja': subcommand failed` cascade we hit during long-session
+    # `bash test --cpp` cycles.
+    # Private, content-verified PCH input snapshots preserve shared source mtimes.
+    # 1.15.11: internal PCH alias scans no longer fail -Werror builds on
+    # driver-injected -Wl,... flags, and fail open (forge-ci/zccache#2027, #4973).
+    "zccache>=1.15.11",
+    "ninja",
+    "meson>=1.11.0",
+    "download",
+    "playwright",
+    "httpx",
+    "psutil",
+    "toml>=0.10.2",
+    # `tomllib` joined the standard library in Python 3.11. The fbuild API
+    # baseline is Python 3.10, so retain its maintained backport there.
+    "tomli>=2.0.0; python_version < '3.11'",
+    "typeguard>=4.4.4",
+    "mcp>=1.12.2",
+    "compiledb>=0.10.7",
+    "pathspec>=0.12.1",
+    "rich>=14.1.0",
+    "textual>=1.0.0",
+    "emoji>=2.14.1",
+    "pydantic[email]>=2.0.0",
+    "dirsync>=2.2.6",
+    "esptool>=5.0.2",
+    "docker>=7.0.0",
+    "pillow>=11.3.0",
+    "ffmpeg-python>=0.2.0",
+    "static-ffmpeg>=2.7",
+    "fastled>=2.0.20",
+    # Cap below 4.10.10: that release regressed its wheel tags from
+    # `cp310-abi3` (installable on 3.10+) to `cp311-cp311` (3.11 only), so
+    # every CI job on CPython 3.12 falls back to the sdist, and the sdist
+    # build fails because soldr refuses an unpinned Rust toolchain. Lift the
+    # cap once running-process publishes abi3 wheels again.
+    "running-process>=4.0.0,<4.10.10",
+    "nodejs-wheel>=22.0.0",
+    "daemoniker>=0.2.3",
+    "colorama>=0.4.6",
+    "ty>=0.0.15",
+    "bleak>=0.22.3",
+    # soldr drives the Rust C++ linter's cold-build rebuild path (zccache +
+    # shared target tree). Pinned floor matches the current zccache/soldr
+    # releases; the binary-cache layer in ci/lint_cpp/rust_binary_cache.py
+    # only invokes soldr when the crate sources change, so the per-call cost
+    # of having soldr installed but unused is zero. See FastLED #3288.
+    "soldr>=0.8.18",
+]
+
+[build-system]
+requires = ["hatchling", "hatch-requirements-txt"]
+build-backend = "hatchling.build"
+[tool.hatch.build.targets.wheel]
+
+[tool.hatch.build]
+packages = ["ci"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.ruff]
+exclude = ["ci/tmp", "ci/wasm", "scripts", "native", "**/.fbuild"]
+
+[tool.ruff.lint]
+# Enable import sorting (replaces isort)
+# Enable PEP 585 annotations and PEP 604 unions (modern type hints)
+select = [
+    "I",      # isort - import sorting
+    "UP006",  # Use PEP 585 annotation (list[T] instead of List[T])
+    "UP007",  # Use PEP 604 union syntax (X | Y instead of Union[X, Y], T | None instead of Optional[T])
+]
+# Register custom checker codes so ruff accepts # noqa: DCT001 etc.
+# KBI001/002/003 are emitted by ci/lint_python/keyboard_interrupt_checker.py.
+external = [
+    "DCT001", "DCT002", "KBI001", "KBI002", "KBI003",
+    # ci/lint_python/subprocess_capture_checker.py. Without these,
+    # ruff reads `# noqa: SRC00x` as an unused suppression.
+    "SRC001", "SRC002", "SRC003", "SRC004", "SRC005", "SRC006",
+]
+
+[tool.ruff.lint.isort]
+# Configure import sorting to match isort's black profile
+force-single-line = false
+force-sort-within-sections = false
+lines-after-imports = 2
+
+[tool.ruff.format]
+# Enable formatting (replaces black)
+# Use black-compatible settings
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.isort]
+# Configure isort to use black-compatible formatting
+profile = "black"
+skip_glob = ["ci/tmp/*", "ci/wasm/*", "scripts/*", "native/*", "**/.fbuild/*"]
+
+[tool.pyright]
+include = ["ci", "ci/compiler"]
+exclude = [
+    "ci/tmp/",
+    "ci/wasm/",
+    "ci/native/",
+    "native/",
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/.ruff_cache",
+    "**/node_modules",
+    "**/.git",
+    "**/.venv",
+    "**/.build",
+    "**/build",
+    "**/dist",
+    "**/*.egg-info",
+    "tmp.py",
+    "ci/compiler/packages.py",
+    "ci/tests/**",
+    "ci/util/test_*.py",
+]
+
+# Type checking configuration
+typeCheckingMode = "strict"
+pythonVersion = "3.10"
+pythonPlatform = "All"
+useLibraryCodeForTypes = true
+analyzeUnannotatedFunctions = true
+strictParameterNoneValue = true
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+
+# Report settings
+reportMissingImports = true
+reportMissingTypeStubs = false
+reportUnusedImport = false
+reportUnusedClass = false
+reportUnusedFunction = true
+reportUnusedVariable = false
+reportDuplicateImport = true
+reportWildcardImportFromLibrary = true
+reportOptionalSubscript = false
+reportOptionalMemberAccess = false
+reportOptionalCall = false
+reportOptionalIterable = false
+reportOptionalContextManager = false
+reportOptionalOperand = false
+reportGeneralTypeIssues = true
+reportPropertyTypeMismatch = true
+reportFunctionMemberAccess = true
+reportPrivateUsage = false
+reportConstantRedefinition = false
+reportIncompatibleMethodOverride = true
+reportIncompatibleVariableOverride = true
+reportInconsistentConstructor = true
+reportOverlappingOverload = true
+reportMissingSuperCall = false
+reportUninitializedInstanceVariable = false
+reportInvalidStringEscapeSequence = true
+reportUnknownParameterType = "error"
+reportUnknownArgumentType = "error" 
+reportUnknownLambdaType = "error"
+reportUnknownVariableType = "error"
+reportUnknownMemberType = "error"
+reportMissingParameterType = "error"
+reportMissingTypeArgument = "error"
+reportReturnType = "error"
+reportUntypedFunctionDecorator = "error"
+reportUntypedClassDecorator = "error"
+reportUntypedBaseClass = "error"
+reportUntypedNamedTuple = "error"
+reportInvalidTypeVarUse = true
+reportCallInDefaultInitializer = false
+reportUnnecessaryIsInstance = false
+reportUnnecessaryCast = false
+reportUnnecessaryComparison = false
+reportUnnecessaryContains = false
+reportAssertAlwaysTrue = false
+reportSelfClsParameterName = true
+reportImplicitStringConcatenation = false
+reportUndefinedVariable = true
+reportUnboundVariable = true
+reportInvalidStubStatement = true
+reportIncompleteStub = true
+reportUnsupportedDunderAll = true
+reportUnusedCallResult = false
+reportUnusedCoroutine = true
+reportUnusedExpression = false
+reportUnnecessaryTypeIgnoreComment = false
+reportMatchNotExhaustive = true
+
+# Display settings
+verboseOutput = false
+autoImportCompletions = false
+indexing = false
+functionSignatureDisplay = "compact"
+
+[tool.uv]
+# The platforms a resolution must actually be installable on.
+#
+# Without this, uv resolves to the newest version of every dependency and only
+# discovers a missing wheel at install time. That took CI down on 2026-09-09:
+# `ty` published v0.0.80 and CI resolved to it mid-upload, when the x86_64
+# Linux wheel had not landed yet, so every job on ubuntu died with
+#
+#     error: Distribution `ty==0.0.80` can't be installed because it doesn't
+#     have a source distribution or wheel for the current platform
+#     hint: You're on Linux (`manylinux_2_39_x86_64`), but `ty` (v0.0.80) only
+#     has wheels for: manylinux_2_17_aarch64, armv7l, ppc64le, i686, macosx...
+#
+# `uv.lock` is gitignored here, so every run resolves fresh and every run was
+# exposed. Declaring the environments makes resolution *backtrack* to a
+# version that has wheels for all of them instead of failing at install, so a
+# partial upload of somebody's newest release is no longer a repo-wide outage.
+#
+# These are the four the project actually runs on: CI's ubuntu, macos and
+# windows runners, and Apple silicon locally.
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.pytest.ini_options]
+markers = [
+    "full: marks tests as requiring the full test suite (deselected during quick Python-only runs)",
+    "serial: marks tests as requiring serial execution (no parallel execution)",
+    "slow: marks tests as slow (can be skipped with -m 'not slow' for faster test runs)",
+]
+
+[[tool.pyright.executionEnvironments]]
+root = "."
+pythonVersion = "3.10"
+pythonPlatform = "All"
+
+[[tool.pyright.executionEnvironments]]
+root = "ci/tests"
+pythonVersion = "3.10"
+pythonPlatform = "All"
+# Enforce return type annotations even for test methods
+reportReturnType = "error"

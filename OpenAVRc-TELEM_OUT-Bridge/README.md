@@ -10,6 +10,16 @@ This project is currently used to bridge OpenAVRc telemetry to an **ESP32**, whi
 
 ---
 
+## Outline of the documentation
+[How to Use](HowToUseTELEM_OUT.md)   
+[Architecture Details](Architecture_Details.md)  
+
+Software upload solutions:  
+1.[Software Compilation Sources](Softwares/Software_Compilation.md)  
+2.[Software Upload firmware Flash Tool](Softwares/Software_Upload_FlashTool.md)  
+
+---
+
 ## Overview
 
 OpenAVRc already knows how to receive and decode telemetry from several RF protocols.
