@@ -10,4 +10,4 @@ You can found it also [here](Softwares/Arduino_ESP32_C3/ESP32_UPLOADER).
 4. Select firmware files  
 Use the 3 dots to select each file in the following order.  
 Select the good **COM port** and **921600 bauds**.  
-![](Softwares/Arduino_ESP32_C3/ESP32-UPLOADER/Upload_ESP32_Firmware.png)  
+![](Softwares/Arduino_ESP32_C3/ESP32_UPLOADER/Upload_ESP32_Firmware.png)  
