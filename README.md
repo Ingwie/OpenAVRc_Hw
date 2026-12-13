@@ -135,6 +135,11 @@ For source code or documentation : Visit https://github.com/Ingwie/OpenAVRc_Dev
    
 	  ![here](https://github.com/Ingwie/OpenAVRc_Hw/blob/V3/Long_Range/ExpressLrs/HappyModel_combo_kit.jpg)  
 	  
+1. OpenAVRc-TELEM_OUT-Bridge 
+   * [v1.0](https://github.com/Ingwie/OpenAVRc_Hw/tree/V3/Long_Range/OpenAVRc-TELEM_OUT-Bridge)
+   
+	  ![here](https://github.com/Ingwie/OpenAVRc_Hw/blob/V3/Long_Range/ExpressLrs/HappyModel_combo_kit.jpg)  
+	  
 ## Users OpenAVRc Transmitter Builds
 * [Bracame Transmitter](https://github.com/Ingwie/OpenAVRc_Hw/tree/V3/User's%20OpenAVRc%20Transmitters/Bracame/README.md)
 * [JPZ Transmitter](https://github.com/Ingwie/OpenAVRc_Hw/tree/V3/User's%20OpenAVRc%20Transmitters/JPZ/README.md)
