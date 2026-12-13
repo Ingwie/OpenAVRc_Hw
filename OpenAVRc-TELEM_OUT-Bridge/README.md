@@ -15,8 +15,8 @@ This project is currently used to bridge OpenAVRc telemetry to an **ESP32**, whi
 [Architecture Details](Architecture_Details.md)  
 
 Software upload solutions:  
-1.[Software Compilation Sources](Softwares/Software_Compilation.md)  
-2.[Software Upload firmware Flash Tool](Softwares/Software_Upload_FlashTool.md)  
+1.[Software Compilation Sources](Software_Compilation.md)  
+2.[Software Upload firmware Flash Tool](Software_Upload_FlashTool.md)  
 
 ---
 
